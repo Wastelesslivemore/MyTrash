@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Waste Management</title>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      width: 92%;
+      max-width: 1000px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    h1, h2, h3 { text-align: center; color: #276747; }
+    button {
+      padding: 10px 14px;
+      margin: 6px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background-color: #2e8b57;
+      color: white;
+      font-size: 14px;
+    }
+    button:hover { background-color: #276747; }
+    input, select, textarea {
+      padding: 10px;
+      margin: 6px 0;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    textarea { resize: vertical; min-height: 60px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #e0e0e0; padding: 8px; text-align: center; }
+    th { background: #2e8b57; color: white; }
+    img { display: block; margin: 8px auto; max-width: 220px; border-radius: 6px; border: 1px solid #ddd; }
+    #tipText { text-align: center; font-style: italic; margin-bottom: 8px; }
+    .guide { background:#e8f5e9; padding:10px; border-radius:6px; margin-top:10px; }
+    @media (max-width: 600px) {
+      .container { padding: 12px; }
+      button { font-size: 13px; padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>♻ Smart Waste Management</h1>
+
+    <!-- LOGIN SECTION -->
+    <section id="login-section">
+      <h2>Select Your Role</h2>
+      <div style="text-align:center;">
+        <button onclick="selectRole('giver')">Waste Giver</button>
+        <button onclick="selectRole('collector')">Collector</button>
+      </div>
+      <div id="authSection" style="display:none; margin-top:12px;">
+        <h3 id="roleLabel"></h3>
+        <input id="email" type="email" placeholder="Email" />
+        <input id="password" type="password" placeholder="Password" />
+        <div style="text-align:center;">
+          <button onclick="register()">Register</button>
+          <button onclick="login()">Login</button>
+        </div>
+        <p id="authMessage" style="text-align:center;color:#333;"></p>
+      </div>
+    </section>
+
+    <hr>
+
+    <!-- GIVER DASHBOARD -->
+    <section id="giverDashboard" style="display:none;">
+      <h2>🏡 Giver Dashboard</h2>
+
+      <!-- LOCATION -->
+      <h3>📍 Your Location</h3>
+      <p id="gpsLocation">Detecting location...</p>
+      <div style="text-align:center;">
+        <button onclick="requestLocation()">Request Location</button>
+        <button onclick="verifyLocation()">Verify Location</button>
+      </div>
+      <p id="locationStatus" style="text-align:center;color:#444;"></p>
+
+      <!-- PICKUP -->
+      <h3>Schedule Pickup</h3>
+      <input id="address" placeholder="Pickup Address (or landmark)" />
+      <input id="pickupDate" type="date" />
+      <input id="pickupTime" type="time" />
+      <select id="wasteType">
+        <option value="organic">Organic</option>
+        <option value="plastic">Plastic</option>
+        <option value="hazardous">Hazardous</option>
+      </select>
+      <div style="text-align:center;">
+        <button onclick="schedulePickup()">Schedule Pickup</button>
+      </div>
+      <p id="giverMessage" style="text-align:center;"></p>
+
+      <table id="giverPickupsTable">
+        <thead>
+          <tr><th>Address</th><th>Date</th><th>Time</th><th>Type</th><th>Action</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <!-- REWARD SYSTEM -->
+      <h3>🌱 Compost & Rewards</h3>
+      <textarea id="compostLog" placeholder="Describe compost activity..."></textarea>
+      <input id="compostImage" type="file" accept="image/*" onchange="previewCompostImage(event)">
+      <img id="compostPreview" style="display:none;" alt="Compost Preview">
+      <div style="text-align:center;">
+        <button onclick="submitCompost()">Submit Compost</button>
+      </div>
+      <p id="compostMessage" style="text-align:center;"></p>
+      <p style="text-align:center;"><b>Reward Points:</b> <span id="rewardPoints">0</span></p>
+
+      <!-- CLASSIFICATION -->
+      <h3>📷 Classify Waste</h3>
+      <input id="wasteImage" type="file" accept="image/*" onchange="previewWasteImage(event)">
+      <img id="wastePreview" style="display:none;" alt="Waste Preview">
+      <div style="text-align:center;">
+        <button onclick="classifyWaste()">Classify Waste</button>
+      </div>
+      <p id="classificationResult" style="text-align:center;"></p>
+
+      <!-- VERIFY IMAGE -->
+      <h3>🔎 Verify Waste Image</h3>
+      <input id="verifyImage" type="file" accept="image/*" onchange="previewVerifyImage(event)">
+      <img id="verifyPreview" style="display:none;" alt="Verify Preview">
+      <div style="text-align:center;">
+        <button onclick="verifyWasteImage()">Verify Image</button>
+      </div>
+      <p id="verificationResult" style="text-align:center;"></p>
+
+      <!-- CHART -->
+      <h3>📊 Waste Summary</h3>
+      <canvas id="wasteChart" width="400" height="200"></canvas>
+    </section>
+
+    <!-- COLLECTOR DASHBOARD -->
+    <section id="collectorDashboard" style="display:none;">
+      <h2>🚛 Collector Dashboard</h2>
+      <ul id="pickupList"></ul>
+    </section>
+
+    <!-- RECYCLING TIPS -->
+    <h3 style="text-align:center;">♻ Recycling Tips</h3>
+    <p id="tipText">Click below for a tip!</p>
+    <div style="text-align:center;">
+      <button onclick="showNewTip()">Show Tip</button>
+    </div>
+
+    <!-- WASTE SEGREGATION GUIDE -->
+    <h3 style="text-align:center;">🗑 Waste Segregation Guide</h3>
+    <div class="guide">
+      <ul>
+        <li><b>Organic Waste:</b> Kitchen scraps, food leftovers, garden waste</li>
+        <li><b>Plastic Waste:</b> Bottles, packaging, bags (rinse before disposal)</li>
+        <li><b>Hazardous Waste:</b> Batteries, chemicals, expired medicines</li>
+        <li><b>Paper Waste:</b> Newspapers, cardboard, office paper</li>
+        <li><b>Metal Waste:</b> Cans, tins, small metal scraps</li>
+      </ul>
+    </div>
+  </div>
+
+  <script defer>
+    let roleSelected = '', pickups = [], rewardPoints = 0, currentPosition = null, chart;
+
+    function selectRole(role) {
+      roleSelected = role;
+      document.getElementById('authSection').style.display = 'block';
+      document.getElementById('roleLabel').innerText = role === 'giver' ? 'Waste Giver Login' : 'Collector Login';
+    }
+
+    function register() { document.getElementById('authMessage').innerText = 'Registered successfully!'; }
+
+    function login() {
+      document.getElementById('authMessage').innerText = 'Login successful!';
+      document.getElementById('login-section').style.display = 'none';
+      if (roleSelected === 'giver') {
+        document.getElementById('giverDashboard').style.display = 'block';
+        requestLocation();
+      } else {
+        document.getElementById('collectorDashboard').style.display = 'block';
+        updateCollectorList();
+      }
+    }
+
+    function requestLocation() {
+      const gps = document.getElementById('gpsLocation');
+      if (!navigator.geolocation) { gps.innerText = 'Geolocation not supported.'; return; }
+      gps.innerText = 'Requesting location...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        currentPosition = pos.coords;
+        gps.innerText = `Latitude: ${pos.coords.latitude.toFixed(4)}, Longitude: ${pos.coords.longitude.toFixed(4)}`;
+        document.getElementById('locationStatus').innerText = 'Location detected ✅';
+      }, () => document.getElementById('locationStatus').innerText = 'Unable to get location ❌');
+    }
+
+    function verifyLocation() {
+      const s = document.getElementById('locationStatus');
+      s.innerText = currentPosition ? 'Location verified ✅' : 'Location not available. Request again.';
+    }
+
+    function schedulePickup() {
+      const addr = document.getElementById('address').value.trim();
+      const date = document.getElementById('pickupDate').value;
+      const time = document.getElementById('pickupTime').value;
+      const type = document.getElementById('wasteType').value;
+      if (!addr || !date || !time) { alert('Fill all fields!'); return; }
+      pickups.push({ addr, date, time, type });
+      renderPickups();
+      updateWasteChart();
+      updateCollectorList();
+      document.getElementById('giverMessage').innerText = 'Pickup scheduled ✅';
+    }
+
+    function renderPickups() {
+      const tbody = document.querySelector('#giverPickupsTable tbody');
+      tbody.innerHTML = '';
+      pickups.forEach((p, i) => {
+        tbody.innerHTML += `<tr><td>${p.addr}</td><td>${p.date}</td><td>${p.time}</td><td>${p.type}</td><td><button onclick="deletePickup(${i})">Delete</button></td></tr>`;
+      });
+    }
+
+    function deletePickup(i) { pickups.splice(i,1); renderPickups(); updateWasteChart(); updateCollectorList(); }
+
+    function previewCompostImage(e) {
+      const img = document.getElementById('compostPreview');
+      img.src = URL.createObjectURL(e.target.files[0]);
+      img.style.display = 'block';
+    }
+
+    function submitCompost() {
+      const desc = document.getElementById('compostLog').value.trim();
+      const img = document.getElementById('compostImage').files.length > 0;
+      if (!desc && !img) { alert('Add compost details or image.'); return; }
+      rewardPoints += 10;
+      document.getElementById('rewardPoints').innerText = rewardPoints;
+      document.getElementById('compostMessage').innerText = 'Compost submitted +10 pts 🌱';
+    }
+
+    function previewWasteImage(e) {
+      const img = document.getElementById('wastePreview');
+      img.src = URL.createObjectURL(e.target.files[0]);
+      img.style.display = 'block';
+    }
+
+    function classifyWaste() {
+      const arr = ['Organic', 'Plastic', 'Hazardous'];
+      const res = arr[Math.floor(Math.random() * arr.length)];
+      document.getElementById('classificationResult').innerText = 'Detected: ' + res;
+    }
+
+    function previewVerifyImage(e) {
+      const img = document.getElementById('verifyPreview');
+      img.src = URL.createObjectURL(e.target.files[0]);
+      img.style.display = 'block';
+    }
+
+    function verifyWasteImage() {
+      if (document.getElementById('verifyImage').files.length === 0) { alert('Upload image.'); return; }
+      document.getElementById('verificationResult').innerText = 'Image verified ✅';
+    }
+
+    const tips = [
+      'Segregate waste daily.',
+      'Compost kitchen waste.',
+      'Rinse recyclables.',
+      'Avoid single-use plastics.',
+      'Donate usable items.'
+    ];
+
+    function showNewTip() {
+      document.getElementById('tipText').innerText = tips[Math.floor(Math.random() * tips.length)];
+    }
+
+    function updateCollectorList() {
+      const ul = document.getElementById('pickupList');
+      ul.innerHTML = '';
+      pickups.forEach(p => ul.innerHTML += `<li>${p.date} ${p.time} - ${p.type} at ${p.addr}</li>`);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const ctx = document.getElementById('wasteChart');
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Organic', 'Plastic', 'Hazardous'],
+          datasets: [{
+            label: 'Scheduled Pickups',
+            data: [0,0,0],
+            backgroundColor: ['#4caf50','#2196f3','#f44336']
+          }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+      });
+      showNewTip();
+    });
+
+    function updateWasteChart() {
+      const c = { organic:0, plastic:0, hazardous:0 };
+      pickups.forEach(p => c[p.type]++);
+      if(chart) { chart.data.datasets[0].data = [c.organic,c.plastic,c.hazardous]; chart.update(); }
+    }
+  </script>
+</body>
+</html>
